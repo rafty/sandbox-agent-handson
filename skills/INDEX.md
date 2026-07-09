@@ -1,4 +1,4 @@
 # Skills Index
 
-- `debug-failing-tests`: Reproduce a failing test, make the smallest fix, and rerun tests.
+- `debug-failing-tests`: 失敗するTestを再現させ、最小限の修正を加え、Testを再実行してください。
 

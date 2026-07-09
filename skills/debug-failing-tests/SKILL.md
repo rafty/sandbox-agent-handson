@@ -1,11 +1,11 @@
 # Debug Failing Tests
 
-Use this skill when the task is to fix a failing test.
+テストの失敗を修正する際に、このスキルを活用してください。
 
-1. Run the test suite first.
-2. Read the smallest source file related to the failure.
-3. Explain the failing behavior in one sentence.
-4. Make the smallest code change.
-5. Run the test suite again.
-6. Summarize the changed files and the verification command.
+1. まずテストスイートを実行します。
+2. 失敗に関連する最小のソースファイルを読みます。
+3. 失敗時の挙動を１つの文で説明します。
+4. 最小限のコード変更を行います。
+5. テストスイートを再度実行します。
+6. 変更したファイルと検証コマンドを要約します。
 

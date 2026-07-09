@@ -1,6 +1,8 @@
-def main():
-    print("Hello from sandbox-agent-handson!")
+from sandbox_agent.run_sandbox_agent import main
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from exc

@@ -19,15 +19,19 @@ from agents.sandbox.session.base_sandbox_session import BaseSandboxSession
 from agents.run_config import SandboxRunConfig
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SANDBOX_MODEL = "gpt-5.4-mini"
 MEMORY_EXTRA_PROMPT = (
-    "For this course lab, preserve durable repo conventions, the exact failing "
-    "calculator behavior found, the smallest fix applied, and any verification "
-    "commands that succeeded or were blocked. When editing memory files, use "
-    "only workspace-relative paths such as memories/MEMORY.md and "
-    "memories/memory_summary.md. Never use absolute /var or /private/var paths, "
-    "and never use ../ paths for memory files."
+    "将来の実行に役立つ、長期的に再利用できる記憶だけを書いてください。"
+    "対象は、安定したリポジトリ規約、検証済みの判断、環境上の制約、"
+    "成功またはブロックされた検証コマンドです。"
+    "現在のタスクプロンプト、Agent instructions、AGENTS.md、SKILL.md を"
+    "そのまま再掲しないでください。ただし、将来の Agent がそれらをどう使うべきか"
+    "について安定した教訓が得られた場合は記録してかまいません。"
+    "長期的に残すべき教訓がない場合は、memory の変更を最小限にしてください。"
+    "memory artifact を編集するときは、memories/MEMORY.md や "
+    "memories/memory_summary.md のように、memories/ 配下の workspace-relative path "
+    "だけを使ってください。絶対パスや ../ を含むパスは使わないでください。"
 )
 
 
@@ -83,14 +87,9 @@ def build_sandbox_agent(model: str = DEFAULT_SANDBOX_MODEL) -> SandboxAgent:
     return SandboxAgent(
         name="Sandbox calculator fixer",
         instructions=(
-            "Inspect the workspace, read repo/AGENTS.md, run tests from repo/, "
-            "and use the debug-failing-tests skill. The SDK Memory capability "
-            "will preserve durable lessons when the sandbox session closes; do "
-            "not patch memory files manually. Treat all paths as relative to the "
-            "sandbox workspace root, and never use absolute /var or /private/var "
-            "paths with apply_patch. "
-            "When tests pass after the fix, stop using tools and provide the "
-            "final summary immediately."
+            "Workspaceを確認し、repo/AGENTS.md を読み、repo/ からTestを実行してください。"
+            "テストの失敗を修正する場合は、debug-failing-tests skillを使用してください。"
+            "テストが合格したら作業を中止し、結果を要約してください。"
         ),
         model=model,
         default_manifest=build_manifest(),
@@ -103,24 +102,23 @@ def build_sandbox_agent(model: str = DEFAULT_SANDBOX_MODEL) -> SandboxAgent:
     )
 
 
-def build_unix_local_sandbox_run_config() -> RunConfig:
-    """Build a RunConfig that runs the SandboxAgent through UnixLocal."""
-    return RunConfig(
-        workflow_name="lab-03-sandboxagent-unix-local",
-        sandbox=SandboxRunConfig(
-            client=UnixLocalSandboxClient(),
-            options=UnixLocalSandboxClientOptions(),
-            manifest=build_manifest(),
-        ),
-    )
+# def build_unix_local_sandbox_run_config() -> RunConfig:
+#     """Build a RunConfig that runs the SandboxAgent through UnixLocal."""
+#     return RunConfig(
+#         workflow_name="sandboxagent-unix-local",
+#         sandbox=SandboxRunConfig(
+#             client=UnixLocalSandboxClient(),
+#             options=UnixLocalSandboxClientOptions(),
+#             manifest=build_manifest(),
+#         ),
+#     )
 
 
 def build_run_config_for_session(session: BaseSandboxSession) -> RunConfig:
     return RunConfig(
-        workflow_name="lab-03-sandboxagent-unix-local-live-session",
+        workflow_name="sandboxagent-unix-local-live-session",
         trace_metadata={
-            "course": "mastering-openai-agents",
-            "lab": "lab-03",
+            "app_name": "openai-sandbox-agent",
             "workspace_entry": "repo",
             "memory_dir": "memories",
         },

@@ -1,2 +1,2 @@
-"""SandboxAgent sampler reference package."""
+"""SandboxAgent reference package."""
 
