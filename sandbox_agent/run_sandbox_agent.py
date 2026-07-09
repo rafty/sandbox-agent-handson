@@ -2,16 +2,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-# import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-# from openai.types.responses import ResponseFunctionCallArgumentsDeltaEvent, ResponseTextDeltaEvent
-
 from agents import Runner
 from agents.exceptions import MaxTurnsExceeded
-# from agents.items import ItemHelpers
 from agents.sandbox import LocalSnapshotSpec
 from agents.sandbox.sandboxes.unix_local import (
     UnixLocalSandboxClient,
@@ -34,6 +31,16 @@ PROMPT = """
 DEFAULT_MAX_TURNS = 20
 
 
+@dataclass(frozen=True)
+class RunOptions:
+    """SandboxAgent 実行に必要なCLIオプションをまとめて保持する。"""
+
+    model: str
+    export_dir: Path
+    snapshot_dir: Path
+    max_turns: int
+
+
 async def close_export_delete(
     client: UnixLocalSandboxClient,
     sandbox: Any,
@@ -51,61 +58,6 @@ async def close_export_delete(
             print(f"\nWorkspace export failed: {exc}")
         await client.delete(sandbox)
     return exported
-
-
-# async def run_demo(
-#     *,
-#     model: str,
-#     export_dir: Path,
-#     snapshot_dir: Path,
-#     max_turns: int = DEFAULT_MAX_TURNS,
-# ) -> str:
-#     if not os.getenv("OPENAI_API_KEY"):
-#         raise RuntimeError("OPENAI_API_KEY is required to run the SandboxAgent demo.")
-#
-#     client = UnixLocalSandboxClient()
-#     sandbox = await client.create(
-#         manifest=build_manifest(),
-#         options=UnixLocalSandboxClientOptions(),
-#         snapshot=LocalSnapshotSpec(base_path=snapshot_dir),
-#     )
-#     try:
-#         result = await Runner.run(
-#             build_sandbox_agent(model=model),
-#             PROMPT,
-#             run_config=build_run_config_for_session(sandbox),
-#             max_turns=max_turns,
-#         )
-#         return str(result.final_output)
-#     except MaxTurnsExceeded:
-#         print(f"\n Max turns reached: max_turns={max_turns}.")
-#         print(" Closing and exporting the workspace for inspection.")
-#         raise
-#     finally:
-#         await close_export_delete(client, sandbox, export_dir=export_dir)
-
-
-# def _tool_call_name(item: Any) -> str:
-#     raw_item = item.raw_item
-#     if isinstance(raw_item, dict):
-#         return str(raw_item.get("name") or raw_item.get("type") or "tool")
-#     return str(getattr(raw_item, "name", None) or getattr(raw_item, "type", None) or "tool")
-#
-#
-# def _format_tool_call_arguments(item: Any) -> str | None:
-#     raw_item = item.raw_item
-#     arguments = raw_item.get("arguments") if isinstance(raw_item, dict) else getattr(raw_item, "arguments", None)
-#     if not isinstance(arguments, str) or not arguments:
-#         return None
-#     try:
-#         return json.dumps(json.loads(arguments), indent=2, sort_keys=True)
-#     except json.JSONDecodeError:
-#         return arguments
-#
-#
-# def _shorten(value: object, *, limit: int = 500) -> str:
-#     text = str(value)
-#     return text if len(text) <= limit else f"{text[:limit]}..."
 
 
 async def run_sandbox_agent_streamed(
@@ -171,47 +123,96 @@ async def run_sandbox_agent_streamed(
             export_dir=export_dir,
         )
         if exported is not None:
-            print(f"Inspect generated memory with: find {exported / 'memories'} -maxdepth 2 -type f")
+            print(
+                "Inspect generated memory with: "
+                f"find {exported / 'memories'} -maxdepth 2 -type f"
+            )
 
-def main(argv: list[str] | None = None) -> None:
 
-    # コマンドライン引数対応
+def build_argument_parser() -> argparse.ArgumentParser:
+    """run_agent.py が受け付けるコマンドライン引数を定義する。"""
+
     parser = argparse.ArgumentParser(description="Run SandboxAgent.")
     parser.add_argument(
         "--model",
         default=os.environ.get("OPENAI_SANDBOX_MODEL", DEFAULT_SANDBOX_MODEL),
         help="Model for the SandboxAgent. Use a GPT-5.4 family model for custom tool support.",
     )
-    parser.add_argument("--export-dir", default="artifacts/latest-workspace")
-    parser.add_argument("--snapshot-dir", default="artifacts/snapshots")
+    parser.add_argument(
+        "--export-dir",
+        type=Path,
+        default=Path("artifacts/latest-workspace"),
+    )
+    parser.add_argument(
+        "--snapshot-dir",
+        type=Path,
+        default=Path("artifacts/snapshots"),
+    )
     parser.add_argument(
         "--max-turns",
         type=int,
         default=DEFAULT_MAX_TURNS,
         help="Maximum SDK turns before stopping and exporting the workspace.",
     )
-    args = parser.parse_args(argv)
+    return parser
 
-    # OPENAI API KEY
-    if not os.getenv("OPENAI_API_KEY"):
-        print("Skipping API-backed SandboxAgent demo: OPENAI_API_KEY is not set.")
-        print(
-            "Set OPENAI_API_KEY, then rerun to create a UnixLocal sandbox and "
-            "execute the Lab 03 debugging task."
-        )
-        return
 
-    # Run Agent
-    final_output = asyncio.run(
+def parse_run_options(argv: list[str] | None = None) -> RunOptions:
+    """コマンドライン引数を解析し、実行用の設定値へ変換する。"""
+
+    args = build_argument_parser().parse_args(argv)
+    return RunOptions(
+        model=args.model,
+        export_dir=args.export_dir,
+        snapshot_dir=args.snapshot_dir,
+        max_turns=args.max_turns,
+    )
+
+
+def openai_api_key_is_set() -> bool:
+    """OpenAI API を使う実行に必要な環境変数が設定済みか確認する。"""
+
+    return bool(os.getenv("OPENAI_API_KEY"))
+
+
+def print_missing_api_key_message() -> None:
+    """APIキー未設定で実行をスキップする場合の案内を表示する。"""
+
+    print("Skipping API-backed SandboxAgent demo: OPENAI_API_KEY is not set.")
+    print("Please set the OPENAI_API_KEY and run it again.")
+
+
+def run_sandbox_agent_with_options(options: RunOptions) -> str:
+    """asyncio.run()でSandboxAgentの非同期実行を開始し、完了まで待つ。"""
+
+    return asyncio.run(
         run_sandbox_agent_streamed(
-            model=args.model,
-            export_dir=Path(args.export_dir),
-            snapshot_dir=Path(args.snapshot_dir),
-            max_turns=args.max_turns,
+            model=options.model,
+            export_dir=options.export_dir,
+            snapshot_dir=options.snapshot_dir,
+            max_turns=options.max_turns,
         )
     )
+
+
+def print_final_output(final_output: str) -> None:
+    """SandboxAgent の最終出力を見出し付きで表示する。"""
+
     print("\nFinal output:")
     print(final_output)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """CLIの入口として、引数解析から最終出力表示までを実行する。"""
+
+    options = parse_run_options(argv)
+
+    if not openai_api_key_is_set():
+        print_missing_api_key_message()
+        return
+
+    final_output = run_sandbox_agent_with_options(options)
+    print_final_output(final_output)
 
 
 if __name__ == "__main__":

@@ -6,17 +6,23 @@ from openai.types.responses import ResponseFunctionCallArgumentsDeltaEvent, Resp
 from agents.items import ItemHelpers
 
 def _tool_call_name(item: Any) -> str:
+    """run item から表示用の tool 名を取り出す。"""
     raw_item = item.raw_item
+
+    # SDK のイベント形状に合わせ、dict と属性アクセスの両方に対応する。
     if isinstance(raw_item, dict):
         return str(raw_item.get("name") or raw_item.get("type") or "tool")
     return str(getattr(raw_item, "name", None) or getattr(raw_item, "type", None) or "tool")
 
 
 def _format_tool_call_arguments(item: Any) -> str | None:
+    """tool call の arguments を、表示しやすい文字列に整形する。"""
     raw_item = item.raw_item
     arguments = raw_item.get("arguments") if isinstance(raw_item, dict) else getattr(raw_item, "arguments", None)
     if not isinstance(arguments, str) or not arguments:
         return None
+
+    # JSON 文字列として読める場合はインデント付きで表示し、読めない場合は元の文字列を使う。
     try:
         return json.dumps(json.loads(arguments), indent=2, sort_keys=True)
     except json.JSONDecodeError:
@@ -24,6 +30,7 @@ def _format_tool_call_arguments(item: Any) -> str | None:
 
 
 def _shorten(value: object, *, limit: int = 500) -> str:
+    """長すぎる tool output を標準出力向けに短縮する。"""
     text = str(value)
     return text if len(text) <= limit else f"{text[:limit]}..."
 

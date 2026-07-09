@@ -14,7 +14,6 @@ from agents.sandbox import (
 )
 from agents.sandbox.capabilities import Filesystem, Memory, Shell, Skills
 from agents.sandbox.entries import Dir, File
-from agents.sandbox.sandboxes.unix_local import UnixLocalSandboxClient, UnixLocalSandboxClientOptions
 from agents.sandbox.session.base_sandbox_session import BaseSandboxSession
 from agents.run_config import SandboxRunConfig
 
@@ -100,18 +99,6 @@ def build_sandbox_agent(model: str = DEFAULT_SANDBOX_MODEL) -> SandboxAgent:
             build_memory_capability(model=model),
         ],
     )
-
-
-# def build_unix_local_sandbox_run_config() -> RunConfig:
-#     """Build a RunConfig that runs the SandboxAgent through UnixLocal."""
-#     return RunConfig(
-#         workflow_name="sandboxagent-unix-local",
-#         sandbox=SandboxRunConfig(
-#             client=UnixLocalSandboxClient(),
-#             options=UnixLocalSandboxClientOptions(),
-#             manifest=build_manifest(),
-#         ),
-#     )
 
 
 def build_run_config_for_session(session: BaseSandboxSession) -> RunConfig:
