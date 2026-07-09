@@ -29,8 +29,12 @@ def test_build_memory_capability_uses_expected_layout() -> None:
     assert memory.layout.memories_dir == "memories"
     assert memory.layout.sessions_dir == "sessions"
     # テストでは実モデルを使わず、指定したモデル名が設定へ伝わることだけを見る。
+    assert memory.read.live_update is True
     assert memory.generate.phase_one_model == "test-model"
     assert memory.generate.phase_two_model == "test-model"
+    # Memory writer はSDK内の英語プロンプトで動くため、apply_patch用のパス制約を英語で渡す。
+    assert "memories/MEMORY.md" in memory.generate.extra_prompt
+    assert "../memories/MEMORY.md" in memory.generate.extra_prompt
 
 
 def test_build_sandbox_agent_uses_requested_model() -> None:
@@ -41,6 +45,21 @@ def test_build_sandbox_agent_uses_requested_model() -> None:
     assert agent.model == "test-model"
     assert agent.default_manifest.entries.keys() == {"repo", "memories"}
     assert len(agent.capabilities) == 4
+
+
+def test_build_sandbox_agent_instructs_workspace_relative_edit_paths() -> None:
+    agent = build_sandbox_agent(model="test-model")
+
+    # apply_patch は shell の workdir ではなく workspace root 基準で動くため、repo/ prefix を明示する。
+    assert "shellのworkdirではなくsandbox workspace root基準" in agent.instructions
+    assert "repo/calculator.py" in agent.instructions
+
+
+def test_build_sandbox_agent_instructs_agent_md_test_command() -> None:
+    agent = build_sandbox_agent(model="test-model")
+
+    # plain pytest ではなく、repo/AGENTS.md に書かれた検証コマンドを使う前提を固定する。
+    assert "repo/AGENTS.mdに記載されたコマンド" in agent.instructions
 
 
 def test_default_model_is_configured() -> None:

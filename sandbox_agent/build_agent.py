@@ -28,9 +28,9 @@ MEMORY_EXTRA_PROMPT = (
     "そのまま再掲しないでください。ただし、将来の Agent がそれらをどう使うべきか"
     "について安定した教訓が得られた場合は記録してかまいません。"
     "長期的に残すべき教訓がない場合は、memory の変更を最小限にしてください。"
-    "memory artifact を編集するときは、memories/MEMORY.md や "
-    "memories/memory_summary.md のように、memories/ 配下の workspace-relative path "
-    "だけを使ってください。絶対パスや ../ を含むパスは使わないでください。"
+    "When editing memory artifacts with apply_patch, paths are relative to the sandbox "
+    "workspace root. Use paths like memories/MEMORY.md and memories/memory_summary.md. "
+    "Never use ../memories/MEMORY.md or any path containing ../."
 )
 
 
@@ -87,7 +87,10 @@ def build_sandbox_agent(model: str = DEFAULT_SANDBOX_MODEL) -> SandboxAgent:
         name="Sandbox calculator fixer",
         instructions=(
             "Workspaceを確認し、repo/AGENTS.md を読み、repo/ からTestを実行してください。"
+            "テスト実行時はrepo/AGENTS.mdに記載されたコマンドをそのまま使用してください。"
             "テストの失敗を修正する場合は、debug-failing-tests skillを使用してください。"
+            "apply_patchのpathはshellのworkdirではなくsandbox workspace root基準です。"
+            "repo内のファイルを編集するときは、calculator.pyではなくrepo/calculator.pyのように指定してください。"
             "テストが合格したら作業を中止し、結果を要約してください。"
         ),
         model=model,
