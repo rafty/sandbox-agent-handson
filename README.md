@@ -104,8 +104,8 @@ uv run python run_agent.py \
 `OPENAI_API_KEY` が未設定の場合は、次のようなメッセージを出して終了します。
 
 ```text
-Skipping API-backed SandboxAgent demo: OPENAI_API_KEY is not set.
-Set OPENAI_API_KEY, then rerun to create a UnixLocal sandbox and execute the Lab 03 debugging task.
+Skipping API-backed SandboxAgent: OPENAI_API_KEY is not set.
+Please set OPENAI_API_KEY and run it again.
 ```
 
 ## 期待される実行結果
