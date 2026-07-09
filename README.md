@@ -38,6 +38,9 @@ SandboxAgent は、ローカルの `buggy-calculator/` を sandbox 内では `re
 - `skills/`: Agent に渡すスキル定義です。現在は失敗テスト修正用の `debug-failing-tests` だけがあります。
 - `memories/`: Agent の Memory capability が読み書きする長期記憶用ディレクトリです。
 
+標準出力に表示されるAgentイベントの詳細は [agent-operation.md](agent-operation.md) を参照してください。
+`artifacts/` 配下に残る実行結果の詳細は [agent-artifacts.md](agent-artifacts.md) を参照してください。
+
 ## 実行時の流れ
 
 1. `run_agent.py` が `sandbox_agent.run_sandbox_agent.main()` を呼び出します。
